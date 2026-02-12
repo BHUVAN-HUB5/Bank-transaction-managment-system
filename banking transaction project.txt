@@ -1,0 +1,111 @@
+mysql> use sample;
+Database changed
+mysql> select*from sender;
++------------+----------------+---------------+--------------+---------+-------------+------------+
+| account_id | account_number | customer_name | account_type | balance | branch_code | created    |
++------------+----------------+---------------+--------------+---------+-------------+------------+
+|          1 | SBI1001        | amithsharma   | savings      |   10500 | BR001       | 2026-02-11 |
+|          2 | SBI1002        | priya         | savings      |   12500 | BR002       | 2026-02-11 |
+|          2 | SBI1003        | baby          | savings      |   10000 | BR003       | 2026-02-11 |
+|          2 | SBI1004        | laxman        | savings      |   15000 | BR004       | 2026-02-11 |
+|          2 | SBI1005        | nikki         | savings      |   12000 | BR005       | 2026-02-11 |
+|          2 | SBI1006        | srija         | savings      |   20000 | BR006       | 2026-02-11 |
+|          2 | SBI1007        | pranavi       | savings      |   18000 | BR007       | 2026-02-11 |
+|          2 | SBI1008        | abhigna       | savings      |   15000 | BR008       | 2026-02-11 |
+|          2 | SBI1009        | akhila        | savings      |    9500 | BR009       | 2026-02-11 |
+|          2 | SBI1010        | prema         | savings      |   25000 | BR010       | 2026-02-11 |
++------------+----------------+---------------+--------------+---------+-------------+------------+
+10 rows in set (0.03 sec)
+
+mysql> DELIMITER //
+mysql>
+mysql> CREATE PROCEDURE transfer_amount(
+    ->     IN from_acc VARCHAR(20),
+    ->     IN to_acc VARCHAR(20),
+    ->     IN amt DECIMAL(10,2)
+    -> )
+    -> BEGIN
+    ->     DECLARE sender_balance DECIMAL(10,2);
+    ->
+    ->     START TRANSACTION;
+    ->
+    ->     SELECT balance INTO sender_balance
+    ->     FROM accounts
+    ->     WHERE account_number = from_acc;
+    ->
+    ->     IF sender_balance < amt THEN
+    ->         SIGNAL SQLSTATE '45000'
+    ->         SET MESSAGE_TEXT = 'Insufficient Balance';
+    ->     END IF;
+    ->
+    ->     -- Deduct
+    ->     UPDATE accounts
+    ->     SET balance = balance - amt
+    ->     WHERE account_number = from_acc;
+    ->
+    ->     -- Add
+    ->     UPDATE accounts
+    ->     SET balance = balance + amt
+    ->     WHERE account_number = to_acc;
+    ->
+    ->     COMMIT;
+    -> END //
+ERROR 1304 (42000): PROCEDURE transfer_amount already exists
+mysql>
+mysql> DELIMITER ;
+mysql> DELIMITER //
+mysql>
+mysql> CREATE PROCEDURE transfer_amount_transaction(
+    ->     IN from_acc VARCHAR(20),
+    ->     IN to_acc VARCHAR(20),
+    ->     IN amt DECIMAL(10,2)
+    -> )
+    -> BEGIN
+    ->     DECLARE sender_balance DECIMAL(10,2);
+    ->
+    ->     START TRANSACTION;
+    ->
+    ->     SELECT balance INTO sender_balance
+    ->     FROM accounts
+    ->     WHERE account_number = from_acc;
+    ->
+    ->     IF sender_balance < amt THEN
+    ->         SIGNAL SQLSTATE '45000'
+    ->         SET MESSAGE_TEXT = 'Insufficient Balance';
+    ->     END IF;
+    ->
+    ->     -- Deduct
+    ->     UPDATE accounts
+    ->     SET balance = balance - amt
+    ->     WHERE account_number = from_acc;
+    ->
+    ->     -- Add
+    ->     UPDATE accounts
+    ->     SET balance = balance + amt
+    ->     WHERE account_number = to_acc;
+    ->
+    ->     COMMIT;
+    -> END //
+Query OK, 0 rows affected (0.00 sec)
+
+mysql>
+mysql> DELIMITER ;
+mysql> CALL transfer_amount('SBI1001', 'SBI1002', 500);
+Query OK, 0 rows affected (0.02 sec)
+
+mysql> select*from sender;
++------------+----------------+---------------+--------------+---------+-------------+------------+
+| account_id | account_number | customer_name | account_type | balance | branch_code | created    |
++------------+----------------+---------------+--------------+---------+-------------+------------+
+|          1 | SBI1001        | amithsharma   | savings      |   10000 | BR001       | 2026-02-11 |
+|          2 | SBI1002        | priya         | savings      |   13000 | BR002       | 2026-02-11 |
+|          2 | SBI1003        | baby          | savings      |   10000 | BR003       | 2026-02-11 |
+|          2 | SBI1004        | laxman        | savings      |   15000 | BR004       | 2026-02-11 |
+|          2 | SBI1005        | nikki         | savings      |   12000 | BR005       | 2026-02-11 |
+|          2 | SBI1006        | srija         | savings      |   20000 | BR006       | 2026-02-11 |
+|          2 | SBI1007        | pranavi       | savings      |   18000 | BR007       | 2026-02-11 |
+|          2 | SBI1008        | abhigna       | savings      |   15000 | BR008       | 2026-02-11 |
+|          2 | SBI1009        | akhila        | savings      |    9500 | BR009       | 2026-02-11 |
+|          2 | SBI1010        | prema         | savings      |   25000 | BR010       | 2026-02-11 |
++------------+----------------+---------------+--------------+---------+-------------+------------+
+10 rows in set (0.00 sec)
